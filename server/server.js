@@ -2,8 +2,6 @@
 
 // Load environment variables first – before any other module reads process.env
 require('dotenv').config();
-console.log("Loaded MONGO_URI:", process.env.MONGO_URI);
-console.log("Loaded JWT_SECRET:", process.env.JWT_SECRET);
 
 const { validateEnv, PORT, NODE_ENV } = require('./src/config/env');
 const { connectDB } = require('./src/config/db');

@@ -26,7 +26,7 @@ const sizeStyles = {
 function Spinner() {
   return (
     <svg
-      className="animate-spin h-4 w-4 shrink-0"
+      className="h-4 w-4 shrink-0 animate-spin text-current"
       xmlns="http://www.w3.org/2000/svg"
       fill="none"
       viewBox="0 0 24 24"
@@ -116,7 +116,7 @@ const Button = forwardRef(function Button(
       disabled={isDisabled}
       aria-busy={loading ? 'true' : undefined}
       aria-disabled={isDisabled ? 'true' : undefined}
-      onClick={onClick}
+      onClick={isDisabled ? undefined : onClick}
       {...rest}
     >
       {/* Left slot: spinner takes over when loading */}

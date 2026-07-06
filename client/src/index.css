@@ -138,10 +138,7 @@
     color: inherit;
   }
 
-  /* ── List Reset (opt-in via class) ──────────────────────────────────────── */
-  ul, ol {
-    list-style: none;
-  }
+ 
 
   /* ── Horizontal Rule ────────────────────────────────────────────────────── */
   hr {
