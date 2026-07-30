@@ -1,22 +1,14 @@
 import { useEffect, useRef } from 'react';
 import MessageBubble from './MessageBubble';
 import MessageInput  from './MessageInput';
-import { MY_ID }     from '../../data/messages/MESSAGES_DATA';
 
-// ─── ChatWindow ───────────────────────────────────────────────────────────────
-
-/**
- * Right-side chat panel for an active conversation.
- *
- * @param {object}   conversation  – active conversation record
- * @param {function} onSend        – (conversationId, text) => void
- * @param {function} onBack        – () => void — mobile back button
- */
 function ChatWindow({ conversation, onSend, onBack }) {
-  const { participant, auctionTitle, auctionGradient, messages } = conversation;
+  const { user = {}, auction = {}, messages = [] } = conversation;
   const bottomRef = useRef(null);
+  const participant = user;
+  const auctionTitle = auction?.title || 'General';
+  const auctionGradient = participant.gradient || 'from-secondary-600 to-primary-700';
 
-  // Scroll to latest message whenever messages change
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [messages]);
@@ -115,7 +107,7 @@ function ChatWindow({ conversation, onSend, onBack }) {
             <MessageBubble
               key={msg.id}
               message={msg}
-              senderAvatar={msg.senderId === MY_ID ? 'Me' : participant.avatar}
+              senderAvatar={msg.senderId === 'me' ? 'Me' : (participant.avatar || 'U')}
               senderGradient={auctionGradient}
             />
           ))}

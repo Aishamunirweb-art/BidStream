@@ -1,7 +1,6 @@
 import { useState } from 'react';
-import { useLocation, Link } from 'react-router-dom';
-
-// ─── Route → page title map ───────────────────────────────────────────────────
+import { useLocation, Link, useNavigate } from 'react-router-dom';
+import { useAuth } from '../context/AuthContext';
 
 const PAGE_TITLES = {
   '/dashboard':     'Dashboard',
@@ -13,8 +12,6 @@ const PAGE_TITLES = {
   '/profile':       'Profile',
   '/settings':      'Settings',
 };
-
-// ─── Icon buttons ─────────────────────────────────────────────────────────────
 
 function IconBtn({ label, badge, onClick, children }) {
   return (
@@ -34,22 +31,24 @@ function IconBtn({ label, badge, onClick, children }) {
   );
 }
 
-// ─── Navbar ───────────────────────────────────────────────────────────────────
-
-/**
- * @param {function} onMenuToggle – opens mobile sidebar drawer
- */
 function Navbar({ onMenuToggle }) {
+  const navigate = useNavigate();
   const { pathname } = useLocation();
+  const { user, logout } = useAuth();
   const [searchFocused, setSearchFocused] = useState(false);
-  const [avatarOpen, setAvatarOpen]       = useState(false);
+  const [avatarOpen, setAvatarOpen] = useState(false);
 
   const pageTitle = PAGE_TITLES[pathname] ?? 'BidStream';
+
+  const handleSignOut = async () => {
+    setAvatarOpen(false);
+    await logout();
+    navigate('/login');
+  };
 
   return (
     <header className="sticky top-0 z-20 flex h-16 items-center gap-4 border-b border-gray-200 bg-white px-4 lg:px-6">
 
-      {/* ── Hamburger — mobile only ── */}
       <button
         type="button"
         aria-label="Open menu"
@@ -63,10 +62,8 @@ function Navbar({ onMenuToggle }) {
         </svg>
       </button>
 
-      {/* ── Page title ── */}
       <h1 className="hidden text-lg font-bold text-primary-900 lg:block">{pageTitle}</h1>
 
-      {/* ── Search ── */}
       <div className="flex flex-1 items-center">
         <div className={[
           'relative flex w-full max-w-sm items-center',
@@ -100,81 +97,94 @@ function Navbar({ onMenuToggle }) {
         </div>
       </div>
 
-      {/* ── Right actions ── */}
       <div className="flex items-center gap-2">
 
-        {/* Messages */}
-        <IconBtn label="Messages" badge={5}>
-          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-            <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
-          </svg>
-        </IconBtn>
+        {user && (
+          <>
+            <IconBtn label="Messages" onClick={() => navigate('/messages')}>
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+              </svg>
+            </IconBtn>
 
-        {/* Notifications */}
-        <IconBtn label="Notifications" badge={8}>
-          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-            <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" />
-            <path d="M13.73 21a2 2 0 0 1-3.46 0" />
-          </svg>
-        </IconBtn>
+            <IconBtn label="Notifications" onClick={() => navigate('/notifications')}>
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" />
+                <path d="M13.73 21a2 2 0 0 1-3.46 0" />
+              </svg>
+            </IconBtn>
+          </>
+        )}
 
-        {/* ── Avatar dropdown ── */}
-        <div className="relative">
-          <button
-            type="button"
-            onClick={() => setAvatarOpen((v) => !v)}
-            aria-label="User menu"
-            aria-expanded={avatarOpen}
-            className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-secondary-600 to-primary-700 text-sm font-bold text-white shadow-card transition-all duration-150 hover:shadow-dropdown focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-secondary-500/40"
-          >
-            A
-          </button>
+        {user ? (
+          <div className="relative">
+            <button
+              type="button"
+              onClick={() => setAvatarOpen((v) => !v)}
+              aria-label="User menu"
+              aria-expanded={avatarOpen}
+              className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-secondary-600 to-primary-700 text-sm font-bold text-white shadow-card transition-all duration-150 hover:shadow-dropdown focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-secondary-500/40"
+            >
+              {user.name ? user.name.charAt(0).toUpperCase() : 'U'}
+            </button>
 
-          {avatarOpen && (
-            <>
-              {/* Click-outside backdrop */}
-              <div
-                className="fixed inset-0 z-10"
-                onClick={() => setAvatarOpen(false)}
-                aria-hidden="true"
-              />
-
-              {/* Dropdown panel */}
-              <div className="absolute right-0 top-full z-20 mt-2 w-52 rounded-xl border border-gray-200 bg-white py-1.5 shadow-dropdown">
-                {/* User info */}
-                <div className="border-b border-gray-100 px-4 py-3">
-                  <p className="text-sm font-semibold text-primary-900">Ayesha Muneer</p>
-                  <p className="text-xs text-gray-400">ayesha@example.com</p>
-                </div>
-
-                {/* Links */}
-                {[
-                  { to: '/profile',  label: 'View Profile' },
-                  { to: '/settings', label: 'Settings' },
-                ].map(({ to, label }) => (
-                  <Link
-                    key={to}
-                    to={to}
-                    onClick={() => setAvatarOpen(false)}
-                    className="flex items-center px-4 py-2.5 text-sm text-gray-600 transition-colors duration-150 hover:bg-gray-50 hover:text-primary-900 no-underline"
-                  >
-                    {label}
-                  </Link>
-                ))}
-
-                <div className="my-1 border-t border-gray-100" />
-
-                <button
-                  type="button"
+            {avatarOpen && (
+              <>
+                <div
+                  className="fixed inset-0 z-10"
                   onClick={() => setAvatarOpen(false)}
-                  className="flex w-full items-center px-4 py-2.5 text-sm text-danger transition-colors duration-150 hover:bg-red-50"
-                >
-                  Sign Out
-                </button>
-              </div>
-            </>
-          )}
-        </div>
+                  aria-hidden="true"
+                />
+
+                <div className="absolute right-0 top-full z-20 mt-2 w-52 rounded-xl border border-gray-200 bg-white py-1.5 shadow-dropdown">
+                  <div className="border-b border-gray-100 px-4 py-3">
+                    <p className="text-sm font-semibold text-primary-900">{user.name}</p>
+                    <p className="text-xs text-gray-400 capitalize">{user.role} • {user.email}</p>
+                  </div>
+
+                  {[
+                    { to: '/profile',  label: 'View Profile' },
+                    { to: '/settings', label: 'Settings' },
+                  ].map(({ to, label }) => (
+                    <Link
+                      key={to}
+                      to={to}
+                      onClick={() => setAvatarOpen(false)}
+                      className="flex items-center px-4 py-2.5 text-sm text-gray-600 transition-colors duration-150 hover:bg-gray-50 hover:text-primary-900 no-underline"
+                    >
+                      {label}
+                    </Link>
+                  ))}
+
+                  <div className="my-1 border-t border-gray-100" />
+
+                  <button
+                    type="button"
+                    onClick={handleSignOut}
+                    className="flex w-full items-center px-4 py-2.5 text-sm text-danger transition-colors duration-150 hover:bg-red-50"
+                  >
+                    Sign Out
+                  </button>
+                </div>
+              </>
+            )}
+          </div>
+        ) : (
+          <div className="flex items-center gap-2">
+            <Link
+              to="/login"
+              className="rounded-xl px-3.5 py-1.5 text-sm font-semibold text-gray-700 hover:bg-gray-100 no-underline"
+            >
+              Login
+            </Link>
+            <Link
+              to="/register"
+              className="rounded-xl bg-secondary-600 px-3.5 py-1.5 text-sm font-semibold text-white hover:bg-secondary-500 no-underline"
+            >
+              Register
+            </Link>
+          </div>
+        )}
       </div>
     </header>
   );

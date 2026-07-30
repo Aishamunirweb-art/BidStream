@@ -1,37 +1,34 @@
-import { SELLER_ACTIVITY } from '../../data/seller/SELLER_DASHBOARD_DATA';
-
-// ─── Activity type → icon map ─────────────────────────────────────────────────
-
 const TYPE_ICONS = {
   bid: (
-    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
       <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" />
     </svg>
   ),
   payment: (
-    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
       <line x1="12" y1="1" x2="12" y2="23" />
       <path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6" />
     </svg>
   ),
   ended: (
-    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
       <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" /><polyline points="22 4 12 14.01 9 11.01" />
     </svg>
   ),
   created: (
-    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
       <line x1="12" y1="5" x2="12" y2="19" /><line x1="5" y1="12" x2="19" y2="12" />
     </svg>
   ),
 };
 
-// ─── RecentActivity ───────────────────────────────────────────────────────────
+const DEFAULT_ACTIVITY = [
+  { id: '1', type: 'created', color: 'bg-secondary-600', text: 'Listing created on BidStream', time: 'Recently' },
+];
 
-/**
- * Timeline list of recent seller activity events.
- */
-function RecentActivity() {
+function RecentActivity({ activities = DEFAULT_ACTIVITY }) {
+  const items = activities.length > 0 ? activities : DEFAULT_ACTIVITY;
+
   return (
     <div className="rounded-2xl border border-gray-200 bg-white shadow-card">
       <div className="border-b border-gray-100 px-6 py-4">
@@ -39,10 +36,9 @@ function RecentActivity() {
         <p className="text-xs text-gray-400">Latest events across your auctions</p>
       </div>
       <ul className="divide-y divide-gray-100">
-        {SELLER_ACTIVITY.map((item) => (
+        {items.map((item) => (
           <li key={item.id} className="flex items-start gap-3 px-6 py-3.5 transition-colors duration-150 hover:bg-gray-50">
-            {/* Coloured dot + tiny icon */}
-            <span className={['mt-1 flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-white', item.color].join(' ')}>
+            <span className={['mt-1 flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-white', item.color || 'bg-secondary-600'].join(' ')}>
               {TYPE_ICONS[item.type] ?? TYPE_ICONS.bid}
             </span>
             <div className="flex-1 min-w-0">

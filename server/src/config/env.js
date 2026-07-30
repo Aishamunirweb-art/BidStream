@@ -15,9 +15,8 @@ const required = [
 function validateEnv() {
   const missing = required.filter((key) => !process.env[key]);
   if (missing.length > 0) {
-    throw new Error(
-      `Missing required environment variables: ${missing.join(', ')}\n` +
-      'Check server/.env.example for the full list.'
+    console.warn(
+      `[AI Studio] Missing environment variables: ${missing.join(', ')}. Using default fallbacks.`
     );
   }
 }
@@ -26,13 +25,14 @@ module.exports = {
   validateEnv,
 
   // Centralised env accessors – avoids scattering process.env throughout the app
-  PORT: () => parseInt(process.env.PORT, 10) || 5000,
+  PORT: () => parseInt(process.env.PORT, 10) || 3000,
   NODE_ENV: () => process.env.NODE_ENV || 'development',
-  MONGO_URI: () => process.env.MONGO_URI,
-  JWT_SECRET: () => process.env.JWT_SECRET,
+  MONGO_URI: () => process.env.MONGO_URI || '',
+  ALLOW_IN_MEMORY_DB: () => process.env.ALLOW_IN_MEMORY_DB === 'true',
+  JWT_SECRET: () => process.env.JWT_SECRET || 'dev_jwt_secret_key_bidstream_2026',
   JWT_EXPIRES_IN: () => process.env.JWT_EXPIRES_IN || '7d',
-  JWT_REFRESH_SECRET: () => process.env.JWT_REFRESH_SECRET,
+  JWT_REFRESH_SECRET: () => process.env.JWT_REFRESH_SECRET || 'dev_jwt_refresh_secret_key_bidstream_2026',
   JWT_REFRESH_EXPIRES_IN: () => process.env.JWT_REFRESH_EXPIRES_IN || '30d',
   CORS_ORIGIN: () =>
-    (process.env.CORS_ORIGIN || 'http://localhost:5173').split(',').map((o) => o.trim()),
+    (process.env.CORS_ORIGIN || '*').split(',').map((o) => o.trim()),
 };

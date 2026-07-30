@@ -1,7 +1,6 @@
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
-
-// ─── Eye icons ────────────────────────────────────────────────────────────────
+import { Link, useNavigate } from 'react-router-dom';
+import { useAuth } from '../../context/AuthContext';
 
 function EyeOpen() {
   return (
@@ -22,8 +21,6 @@ function EyeOff() {
   );
 }
 
-// ─── Field wrapper ────────────────────────────────────────────────────────────
-
 function Field({ label, htmlFor, children }) {
   return (
     <div className="flex flex-col gap-1.5">
@@ -35,8 +32,6 @@ function Field({ label, htmlFor, children }) {
   );
 }
 
-// ─── Shared input class ───────────────────────────────────────────────────────
-
 const inputBase = [
   'w-full rounded-xl border border-gray-200 bg-white',
   'px-4 py-2.5 text-sm text-gray-900',
@@ -46,74 +41,96 @@ const inputBase = [
   'focus:border-secondary-600 focus:ring-2 focus:ring-secondary-500/20',
 ].join(' ');
 
-// ─── RegisterForm ─────────────────────────────────────────────────────────────
-
-/**
- * RegisterForm
- *
- * @param {'buyer'|'seller'} role – pre-selects which role is registering
- */
 function RegisterForm({ role = 'buyer' }) {
-  const [showPassword,        setShowPassword]        = useState(false);
+  const navigate = useNavigate();
+  const { register } = useAuth();
+  const [name, setName] = useState('');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
-  const [agreedToTerms,       setAgreedToTerms]       = useState(false);
+  const [agreedToTerms, setAgreedToTerms] = useState(false);
+  const [error, setError] = useState('');
+  const [loading, setLoading] = useState(false);
 
   const buttonLabel = role === 'seller' ? 'Create Seller Account' : 'Create Buyer Account';
 
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    setError('');
+
+    if (password.length < 8) {
+      setError('Password must be at least 8 characters long');
+      return;
+    }
+
+    if (password !== confirmPassword) {
+      setError('Passwords do not match');
+      return;
+    }
+
+    setLoading(true);
+    try {
+      const user = await register({ name, email, password, role });
+      if (user.role === 'seller') {
+        navigate('/seller/dashboard');
+      } else {
+        navigate('/dashboard');
+      }
+    } catch (err) {
+      if (err.errors && Array.isArray(err.errors) && err.errors.length > 0) {
+        setError(err.errors.map((e) => e.message || `${e.field}: invalid`).join(', '));
+      } else {
+        setError(err.message || 'Registration failed. Please try again.');
+      }
+    } finally {
+      setLoading(false);
+    }
+  };
+
   return (
-    <div className="flex flex-col gap-4">
+    <form onSubmit={handleSubmit} className="flex flex-col gap-4">
+      {error && (
+        <div className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-600">
+          {error}
+        </div>
+      )}
 
-      {/* Two-column row: Full Name + Username */}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-        <Field label="Full Name" htmlFor="reg-name">
-          <input
-            id="reg-name"
-            type="text"
-            autoComplete="name"
-            placeholder="Ayesha Muneer"
-            className={inputBase}
-          />
-        </Field>
+      <Field label="Full Name" htmlFor="reg-name">
+        <input
+          id="reg-name"
+          type="text"
+          required
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+          autoComplete="name"
+          placeholder="Ayesha Muneer"
+          className={inputBase}
+        />
+      </Field>
 
-        <Field label="Username" htmlFor="reg-username">
-          <input
-            id="reg-username"
-            type="text"
-            autoComplete="username"
-            placeholder="ayesha_m"
-            className={inputBase}
-          />
-        </Field>
-      </div>
-
-      {/* Email */}
       <Field label="Email Address" htmlFor="reg-email">
         <input
           id="reg-email"
           type="email"
+          required
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
           autoComplete="email"
           placeholder="you@example.com"
           className={inputBase}
         />
       </Field>
 
-      {/* Phone */}
-      <Field label="Phone Number" htmlFor="reg-phone">
-        <input
-          id="reg-phone"
-          type="tel"
-          autoComplete="tel"
-          placeholder="+92 300 0000000"
-          className={inputBase}
-        />
-      </Field>
-
-      {/* Password */}
       <Field label="Password" htmlFor="reg-password">
         <div className="relative">
           <input
             id="reg-password"
             type={showPassword ? 'text' : 'password'}
+            required
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
             autoComplete="new-password"
             placeholder="Min. 8 characters"
             className={[inputBase, 'pr-11'].join(' ')}
@@ -129,12 +146,14 @@ function RegisterForm({ role = 'buyer' }) {
         </div>
       </Field>
 
-      {/* Confirm Password */}
       <Field label="Confirm Password" htmlFor="reg-confirm-password">
         <div className="relative">
           <input
             id="reg-confirm-password"
             type={showConfirmPassword ? 'text' : 'password'}
+            required
+            value={confirmPassword}
+            onChange={(e) => setConfirmPassword(e.target.value)}
             autoComplete="new-password"
             placeholder="Re-enter your password"
             className={[inputBase, 'pr-11'].join(' ')}
@@ -150,7 +169,6 @@ function RegisterForm({ role = 'buyer' }) {
         </div>
       </Field>
 
-      {/* Terms checkbox */}
       <label className="flex cursor-pointer items-start gap-3 select-none">
         <input
           type="checkbox"
@@ -170,31 +188,28 @@ function RegisterForm({ role = 'buyer' }) {
         </span>
       </label>
 
-      {/* Submit */}
       <button
         type="submit"
-        disabled={!agreedToTerms}
+        disabled={!agreedToTerms || loading}
         className={[
           'mt-1 w-full rounded-xl px-5 py-3 text-sm font-semibold text-white',
           'bg-secondary-600 shadow-dropdown',
           'transition-all duration-150',
           'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-secondary-500 focus-visible:ring-offset-1',
-          agreedToTerms
+          agreedToTerms && !loading
             ? 'hover:bg-secondary-500 hover:-translate-y-0.5'
             : 'opacity-50 cursor-not-allowed',
         ].join(' ')}
       >
-        {buttonLabel}
+        {loading ? 'Creating Account...' : buttonLabel}
       </button>
 
-      {/* Divider */}
       <div className="flex items-center gap-3" aria-hidden="true">
         <div className="h-px flex-1 bg-gray-200" />
         <span className="text-xs font-medium text-gray-400">or</span>
         <div className="h-px flex-1 bg-gray-200" />
       </div>
 
-      {/* Login link */}
       <p className="text-center text-sm text-gray-500">
         Already have an account?{' '}
         <Link
@@ -204,7 +219,7 @@ function RegisterForm({ role = 'buyer' }) {
           Login
         </Link>
       </p>
-    </div>
+    </form>
   );
 }
 

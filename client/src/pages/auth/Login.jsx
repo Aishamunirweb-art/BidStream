@@ -3,32 +3,30 @@ import AuthCard from '../../components/auth/AuthCard';
 import RoleSelector from '../../components/auth/RoleSelector';
 import LoginForm from '../../components/auth/LoginForm';
 
-// ─── Login page ───────────────────────────────────────────────────────────────
+// ─── Public Login page (Buyer/Seller only) ─────────────────────────────────
 
 function Login() {
   const [role, setRole] = useState('buyer');
 
   const headings = {
-    buyer:  'Welcome Back',
+    buyer: 'Welcome Back',
     seller: 'Welcome Back',
-    admin:  'Admin Portal',
   };
 
   const subtitles = {
-    buyer:  'Sign in to your buyer account to start bidding.',
+    buyer: 'Sign in to your buyer account to start bidding.',
     seller: 'Sign in to your seller account to manage your listings.',
-    admin:  'Restricted access. Authorised personnel only.',
   };
 
   return (
     <AuthCard
-      title={headings[role]}
-      subtitle={subtitles[role]}
+      title={headings[role] || 'Welcome Back'}
+      subtitle={subtitles[role] || 'Sign in to your account.'}
     >
       <RoleSelector
         selected={role}
         onChange={setRole}
-        allowedRoles={['buyer', 'seller', 'admin']}
+        allowedRoles={['buyer', 'seller']}
       />
 
       <LoginForm role={role} />

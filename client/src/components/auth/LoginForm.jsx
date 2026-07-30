@@ -1,7 +1,6 @@
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
-
-// ─── Eye icons ────────────────────────────────────────────────────────────────
+import { Link, useNavigate } from 'react-router-dom';
+import { useAuth } from '../../context/AuthContext';
 
 function EyeOpen() {
   return (
@@ -22,8 +21,6 @@ function EyeOff() {
   );
 }
 
-// ─── Field wrapper ────────────────────────────────────────────────────────────
-
 function Field({ label, htmlFor, children }) {
   return (
     <div className="flex flex-col gap-1.5">
@@ -35,16 +32,15 @@ function Field({ label, htmlFor, children }) {
   );
 }
 
-// ─── LoginForm ────────────────────────────────────────────────────────────────
-
-/**
- * LoginForm
- *
- * @param {'buyer'|'seller'|'admin'} role – drives button label, admin badge, register link
- */
 function LoginForm({ role = 'buyer' }) {
+  const navigate = useNavigate();
+  const { login } = useAuth();
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
-  const [rememberMe, setRememberMe]     = useState(false);
+  const [rememberMe, setRememberMe] = useState(false);
+  const [error, setError] = useState('');
+  const [loading, setLoading] = useState(false);
 
   const isAdmin = role === 'admin';
 
@@ -53,7 +49,30 @@ function LoginForm({ role = 'buyer' }) {
     role === 'seller' ? 'Login as Seller' :
                         'Admin Login';
 
-  // Input base classes
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    setError('');
+    setLoading(true);
+    try {
+      const user = await login({ email, password });
+      if (user.role === 'admin') {
+        navigate('/admin/dashboard');
+      } else if (user.role === 'seller') {
+        navigate('/seller/dashboard');
+      } else {
+        navigate('/dashboard');
+      }
+    } catch (err) {
+      if (err.errors && Array.isArray(err.errors) && err.errors.length > 0) {
+        setError(err.errors.map((e) => e.message || `${e.field}: invalid`).join(', '));
+      } else {
+        setError(err.message || 'Login failed. Please check your credentials.');
+      }
+    } finally {
+      setLoading(false);
+    }
+  };
+
   const inputBase = [
     'w-full rounded-xl border border-gray-200 bg-white',
     'px-4 py-2.5 text-sm text-gray-900',
@@ -65,9 +84,13 @@ function LoginForm({ role = 'buyer' }) {
   ].join(' ');
 
   return (
-    <div className="flex flex-col gap-5">
+    <form onSubmit={handleSubmit} className="flex flex-col gap-5">
+      {error && (
+        <div className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-600">
+          {error}
+        </div>
+      )}
 
-      {/* Admin access badge */}
       {isAdmin && (
         <div className="flex items-center justify-center gap-2 rounded-xl border border-primary-600/30 bg-primary-100 px-4 py-3">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#1E2A4A" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -79,23 +102,27 @@ function LoginForm({ role = 'buyer' }) {
         </div>
       )}
 
-      {/* Email */}
       <Field label="Email Address" htmlFor="login-email">
         <input
           id="login-email"
           type="email"
+          required
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
           autoComplete="email"
           placeholder="you@example.com"
           className={inputBase}
         />
       </Field>
 
-      {/* Password */}
       <Field label="Password" htmlFor="login-password">
         <div className="relative">
           <input
             id="login-password"
             type={showPassword ? 'text' : 'password'}
+            required
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
             autoComplete="current-password"
             placeholder="••••••••"
             className={[inputBase, 'pr-11'].join(' ')}
@@ -111,7 +138,6 @@ function LoginForm({ role = 'buyer' }) {
         </div>
       </Field>
 
-      {/* Remember me + Forgot password */}
       <div className="flex items-center justify-between">
         <label className="flex cursor-pointer items-center gap-2 select-none">
           <input
@@ -131,29 +157,27 @@ function LoginForm({ role = 'buyer' }) {
         </Link>
       </div>
 
-      {/* Submit */}
       <button
         type="submit"
+        disabled={loading}
         className={[
           'mt-1 w-full rounded-xl px-5 py-3 text-sm font-semibold text-white',
-          'transition-all duration-150 hover:-translate-y-0.5',
+          'transition-all duration-150 hover:-translate-y-0.5 disabled:opacity-50',
           'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-1',
           isAdmin
             ? 'bg-primary-700 hover:bg-primary-600 focus-visible:ring-primary-700 shadow-dropdown'
             : 'bg-secondary-600 hover:bg-secondary-500 focus-visible:ring-secondary-500 shadow-dropdown',
         ].join(' ')}
       >
-        {buttonLabel}
+        {loading ? 'Signing in...' : buttonLabel}
       </button>
 
-      {/* Divider */}
       <div className="flex items-center gap-3" aria-hidden="true">
         <div className="h-px flex-1 bg-gray-200" />
         <span className="text-xs font-medium text-gray-400">or</span>
         <div className="h-px flex-1 bg-gray-200" />
       </div>
 
-      {/* Register link — hidden for admin */}
       {!isAdmin ? (
         <p className="text-center text-sm text-gray-500">
           Don&apos;t have an account?{' '}
@@ -169,7 +193,7 @@ function LoginForm({ role = 'buyer' }) {
           Admin accounts are managed by the platform. Registration is not available.
         </p>
       )}
-    </div>
+    </form>
   );
 }
 

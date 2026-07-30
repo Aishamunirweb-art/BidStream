@@ -1,4 +1,5 @@
 import { NavLink, useLocation } from 'react-router-dom';
+import { useAuth } from '../context/AuthContext';
 
 // ─── Buyer nav items (unchanged) ─────────────────────────────────────────────
 
@@ -46,6 +47,17 @@ const NAV_ITEMS = [
     icon: (
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round">
         <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z" />
+      </svg>
+    ),
+  },
+  {
+    path: '/orders',
+    label: 'Orders',
+    icon: (
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z" />
+        <line x1="3" y1="6" x2="21" y2="6" />
+        <path d="M16 10a4 4 0 0 1-8 0" />
       </svg>
     ),
   },
@@ -262,7 +274,8 @@ function NavItem({ path, label, icon, badge, collapsed }) {
  */
 function Sidebar({ collapsed = false, onToggle, mobileOpen = false, onMobileClose }) {
   const { pathname } = useLocation();
-  const isSeller = pathname.startsWith('/seller');
+  const { user } = useAuth();
+  const isSeller = user?.role === 'seller' || pathname.startsWith('/seller');
 
   const mainItems   = isSeller ? SELLER_NAV_ITEMS   : NAV_ITEMS;
   const bottomItems = isSeller ? SELLER_BOTTOM_ITEMS : BOTTOM_ITEMS;

@@ -133,7 +133,7 @@ export const SELLER_QUICK_ACTIONS = [
   {
     id:       'qa2',
     label:    'Manage Auctions',
-    href:     '/seller/auctions',
+    href:     '/seller/my-auctions',
     gradient: 'from-primary-700 to-primary-600',
     icon: (
       <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -151,7 +151,7 @@ export const SELLER_QUICK_ACTIONS = [
   {
     id:       'qa3',
     label:    'View Sales',
-    href:     '/seller/sales',
+    href:     '/seller/orders',
     gradient: 'from-accent-600 to-yellow-400',
     icon: (
       <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">

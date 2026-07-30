@@ -1,16 +1,5 @@
-import { MY_ID } from '../../data/messages/MESSAGES_DATA';
-
-// ─── MessageBubble ────────────────────────────────────────────────────────────
-
-/**
- * Single message bubble — right-aligned for sent, left-aligned for received.
- *
- * @param {{ id, senderId, text, time }} message
- * @param {string} senderAvatar – initials
- * @param {string} senderGradient – Tailwind gradient classes
- */
 function MessageBubble({ message, senderAvatar, senderGradient }) {
-  const isMine = message.senderId === MY_ID;
+  const isMine = message.senderId === 'me';
 
   return (
     <div className={['flex items-end gap-2', isMine ? 'flex-row-reverse' : 'flex-row'].join(' ')}>

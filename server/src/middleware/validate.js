@@ -12,9 +12,10 @@ const { validationResult } = require('express-validator');
 function validate(req, res, next) {
   const errors = validationResult(req);
   if (!errors.isEmpty()) {
+    const errorDetails = errors.array().map(({ path, msg }) => `${path}: ${msg}`).join(', ');
     return res.status(422).json({
       success: false,
-      message: 'Validation failed',
+      message: `Validation failed: ${errorDetails}`,
       errors: errors.array().map(({ path, msg }) => ({ field: path, message: msg })),
     });
   }

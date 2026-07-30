@@ -1,23 +1,24 @@
 import { useState } from 'react';
+import { useNavigate, Link } from 'react-router-dom';
 import SellerAuctionStatusBadge from './SellerAuctionStatusBadge';
 
 // ─── Row action menu ──────────────────────────────────────────────────────────
 
 function ActionMenu({ auctionId, status, onDelete }) {
+  const navigate = useNavigate();
   const [open, setOpen] = useState(false);
 
-  const canEdit      = status !== 'sold';
-  const canDuplicate = true;
+  const canEdit = status !== 'sold';
 
   return (
     <div className="relative flex items-center gap-1.5">
       {/* View */}
-      <button
-        type="button"
-        className="rounded-lg border border-gray-200 px-3 py-1.5 text-xs font-semibold text-gray-700 transition-all duration-150 hover:border-secondary-600/40 hover:text-secondary-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-secondary-500/40"
+      <Link
+        to={`/auctions/${auctionId}`}
+        className="rounded-lg border border-gray-200 px-3 py-1.5 text-xs font-semibold text-gray-700 transition-all duration-150 hover:border-secondary-600/40 hover:text-secondary-600 focus-visible:outline-none no-underline"
       >
         View
-      </button>
+      </Link>
 
       {/* Three-dot menu */}
       <div className="relative">
@@ -40,8 +41,14 @@ function ActionMenu({ auctionId, status, onDelete }) {
             <ul className="absolute right-0 top-full z-20 mt-1 w-36 overflow-hidden rounded-xl border border-gray-200 bg-white py-1 shadow-dropdown">
               {canEdit && (
                 <li>
-                  <button type="button" onClick={() => setOpen(false)}
-                    className="flex w-full items-center gap-2 px-4 py-2.5 text-sm text-gray-700 hover:bg-gray-50 transition-colors duration-150">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setOpen(false);
+                      navigate(`/seller/auctions/${auctionId}/edit`);
+                    }}
+                    className="flex w-full items-center gap-2 px-4 py-2.5 text-sm text-gray-700 hover:bg-gray-50 transition-colors duration-150"
+                  >
                     <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                       <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" />
                       <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z" />
@@ -50,23 +57,13 @@ function ActionMenu({ auctionId, status, onDelete }) {
                   </button>
                 </li>
               )}
-              {canDuplicate && (
-                <li>
-                  <button type="button" onClick={() => setOpen(false)}
-                    className="flex w-full items-center gap-2 px-4 py-2.5 text-sm text-gray-700 hover:bg-gray-50 transition-colors duration-150">
-                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                      <rect x="9" y="9" width="13" height="13" rx="2" ry="2" />
-                      <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
-                    </svg>
-                    Duplicate
-                  </button>
-                </li>
-              )}
               <li><div className="my-1 border-t border-gray-100" /></li>
               <li>
-                <button type="button"
+                <button
+                  type="button"
                   onClick={() => { onDelete(auctionId); setOpen(false); }}
-                  className="flex w-full items-center gap-2 px-4 py-2.5 text-sm text-danger hover:bg-red-50 transition-colors duration-150">
+                  className="flex w-full items-center gap-2 px-4 py-2.5 text-sm text-danger hover:bg-red-50 transition-colors duration-150"
+                >
                   <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                     <polyline points="3 6 5 6 21 6" />
                     <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" />
@@ -87,6 +84,8 @@ function ActionMenu({ auctionId, status, onDelete }) {
 // ─── Mobile auction card ──────────────────────────────────────────────────────
 
 function AuctionMobileCard({ auction, onDelete }) {
+  const navigate = useNavigate();
+
   return (
     <div className="rounded-2xl border border-gray-200 bg-white p-4 shadow-card transition-all duration-150 hover:shadow-dropdown">
       <div className="flex items-start gap-3">
@@ -120,15 +119,26 @@ function AuctionMobileCard({ auction, onDelete }) {
       </div>
 
       <div className="mt-3 flex gap-2">
-        <button type="button" className="flex-1 rounded-xl border border-gray-200 py-2 text-xs font-semibold text-gray-700 transition-colors duration-150 hover:border-secondary-600/40 hover:text-secondary-600 focus-visible:outline-none">
+        <Link
+          to={`/auctions/${auction.id}`}
+          className="flex-1 rounded-xl border border-gray-200 py-2 text-center text-xs font-semibold text-gray-700 transition-colors duration-150 hover:border-secondary-600/40 hover:text-secondary-600 focus-visible:outline-none no-underline"
+        >
           View
-        </button>
+        </Link>
         {auction.status !== 'sold' && (
-          <button type="button" className="flex-1 rounded-xl border border-gray-200 py-2 text-xs font-semibold text-gray-700 transition-colors duration-150 hover:border-accent-600/40 hover:text-accent-600 focus-visible:outline-none">
+          <button
+            type="button"
+            onClick={() => navigate(`/seller/auctions/${auction.id}/edit`)}
+            className="flex-1 rounded-xl border border-gray-200 py-2 text-xs font-semibold text-gray-700 transition-colors duration-150 hover:border-accent-600/40 hover:text-accent-600 focus-visible:outline-none"
+          >
             Edit
           </button>
         )}
-        <button type="button" onClick={() => onDelete(auction.id)} className="rounded-xl border border-gray-200 px-3 py-2 text-xs text-danger transition-colors duration-150 hover:border-danger/40 hover:bg-red-50 focus-visible:outline-none">
+        <button
+          type="button"
+          onClick={() => onDelete(auction.id)}
+          className="rounded-xl border border-gray-200 px-3 py-2 text-xs text-danger transition-colors duration-150 hover:border-danger/40 hover:bg-red-50 focus-visible:outline-none"
+        >
           <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
             <polyline points="3 6 5 6 21 6" />
             <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" />
@@ -145,10 +155,6 @@ function AuctionMobileCard({ auction, onDelete }) {
 
 const HEADERS = ['Auction', 'Current Bid', 'Starting Price', 'Highest Bidder', 'Ending Time', 'Status', 'Actions'];
 
-/**
- * @param {Array}    auctions  – filtered auction records
- * @param {function} onDelete  – (id) => void
- */
 function SellerAuctionTable({ auctions, onDelete }) {
   return (
     <>
@@ -175,7 +181,9 @@ function SellerAuctionTable({ auctions, onDelete }) {
                     <div className="flex items-center gap-3">
                       <div className={`h-10 w-10 shrink-0 rounded-xl bg-gradient-to-br ${a.gradient}`} />
                       <div className="min-w-0">
-                        <p className="max-w-[180px] truncate text-sm font-semibold text-primary-900">{a.title}</p>
+                        <Link to={`/auctions/${a.id}`} className="no-underline">
+                          <p className="max-w-[180px] truncate text-sm font-semibold text-primary-900 hover:text-secondary-600 transition-colors">{a.title}</p>
+                        </Link>
                         <div className="flex items-center gap-2">
                           <span className="rounded-full bg-gray-100 px-2 py-0.5 text-[10px] font-medium text-gray-500">{a.category}</span>
                           <span className="text-[10px] text-gray-400">{a.createdAt}</span>

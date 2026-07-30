@@ -6,7 +6,7 @@ const { signAccessToken, signRefreshToken, verifyRefreshToken } = require('../ut
 /**
  * Register a new user and return tokens.
  */
-async function register({ name, email, password }) {
+async function register({ name, email, password, role }) {
   const existing = await User.findOne({ email });
   if (existing) {
     const err = new Error('Email already in use');
@@ -14,7 +14,8 @@ async function register({ name, email, password }) {
     throw err;
   }
 
-  const user = await User.create({ name, email, password });
+  const userRole = (role === 'buyer' || role === 'seller') ? role : 'buyer';
+  const user = await User.create({ name, email, password, role: userRole });
   const tokens = generateTokens(user);
 
   return { user, ...tokens };
@@ -31,11 +32,14 @@ async function login({ email, password }) {
     throw err;
   }
 
-  if (!user.isActive) {
-    const err = new Error('Account is disabled');
+  if (!user.isActive || user.status === 'suspended') {
+    const err = new Error('Account is disabled or suspended');
     err.statusCode = 403;
     throw err;
   }
+
+  user.lastLoginAt = new Date();
+  await user.save();
 
   const tokens = generateTokens(user);
   return { user: user.toJSON(), ...tokens };
@@ -62,7 +66,7 @@ async function refresh(refreshToken) {
   }
 
   const accessToken = signAccessToken({ id: user._id, role: user.role });
-  return { accessToken };
+  return { accessToken, user: user.toJSON() };
 }
 
 /**

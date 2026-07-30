@@ -15,14 +15,23 @@ const routes = require('./routes/index');
 const notFound = require('./middleware/notFound');
 const errorHandler = require('./middleware/errorHandler');
 
+const path = require('path');
+
 const app = express();
 
+// Enable trust proxy for express-rate-limit behind reverse proxies
+app.set('trust proxy', 1);
+
 // ─── Security ────────────────────────────────────────────────────────────────
-app.use(helmet());
+app.use(
+  helmet({
+    contentSecurityPolicy: false,
+  })
+);
 
 app.use(
   cors({
-    origin: env.CORS_ORIGIN(),
+    origin: '*',
     credentials: true,
     methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
     allowedHeaders: ['Content-Type', 'Authorization'],
@@ -31,7 +40,7 @@ app.use(
 
 // ─── Logging ─────────────────────────────────────────────────────────────────
 if (env.NODE_ENV() !== 'test') {
-  app.use(morgan(env.NODE_ENV() === 'production' ? 'combined' : 'dev'));
+  app.use(morgan('dev'));
 }
 
 // ─── Body Parsing ─────────────────────────────────────────────────────────────
@@ -39,11 +48,29 @@ app.use(express.json({ limit: '10kb' }));
 app.use(express.urlencoded({ extended: true, limit: '10kb' }));
 app.use(cookieParser());
 
+// ─── Static files for Client SPA and Uploads ──────────────────────────────────
+const clientDistPath = path.resolve(__dirname, '../../client/dist');
+const uploadPath = path.resolve(__dirname, '../uploads');
+app.use(express.static(clientDistPath));
+app.use('/uploads', express.static(uploadPath));
+
 // ─── Rate Limiting ────────────────────────────────────────────────────────────
 app.use('/api', apiLimiter);
 
 // ─── Routes ───────────────────────────────────────────────────────────────────
 app.use('/api/v1', routes);
+
+// ─── SPA Fallback ─────────────────────────────────────────────────────────────
+app.get('*', (req, res, next) => {
+  if (req.path.startsWith('/api')) {
+    return notFound(req, res, next);
+  }
+  res.sendFile(path.join(clientDistPath, 'index.html'), (err) => {
+    if (err) {
+      notFound(req, res, next);
+    }
+  });
+});
 
 // ─── Error Handling ───────────────────────────────────────────────────────────
 app.use(notFound);

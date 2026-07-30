@@ -27,10 +27,12 @@ export default defineConfig({
     sourcemap: false,
     rollupOptions: {
       output: {
-        // Split vendor chunks for better caching
+        // Split vendor chunks for better caching and smaller bundle size
         manualChunks: {
           react: ['react', 'react-dom'],
           router: ['react-router-dom'],
+          axios: ['axios'],
+          socket: ['socket.io-client'],
         },
       },
     },

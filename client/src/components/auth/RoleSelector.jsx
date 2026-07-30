@@ -44,15 +44,16 @@ const ROLES = [
  * @param {function}                 onChange    – (roleId: string) => void
  * @param {string[]}                 allowedRoles – roles to render; default all three
  */
-function RoleSelector({ selected, onChange, allowedRoles = ['buyer', 'seller', 'admin'] }) {
+function RoleSelector({ selected, onChange, allowedRoles = ['buyer', 'seller'] }) {
   const visible = ROLES.filter((r) => allowedRoles.includes(r.id));
+  const gridClass = visible.length === 2 ? 'grid-cols-2' : 'grid-cols-3';
 
   return (
     <div className="mb-6">
       <p className="mb-3 text-xs font-semibold uppercase tracking-widest text-gray-400">
         Select Role
       </p>
-      <div className="grid grid-cols-3 gap-2">
+      <div className={`grid ${gridClass} gap-2`}>
         {visible.map(({ id, label, description, icon }) => {
           const isSelected = selected === id;
           const isAdmin = id === 'admin';

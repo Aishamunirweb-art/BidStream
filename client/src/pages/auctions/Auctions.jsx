@@ -1,12 +1,11 @@
-import { useState, useMemo } from 'react';
-
+import { useState, useEffect, useMemo } from 'react';
 import PageHeader    from '../../components/layout/PageHeader';
 import AuctionFilters from '../../components/auctions/AuctionFilters';
 import AuctionCard   from '../../components/auctions/AuctionCard';
 import EmptyState    from '../../components/auctions/EmptyState';
-import AUCTIONS      from '../../components/auctions/AUCTIONS_DATA';
-
-// ─── Default filter state ─────────────────────────────────────────────────────
+import AUCTIONS_FALLBACK from '../../components/auctions/AUCTIONS_DATA';
+import { auctionsApi } from '../../api/auctions.api';
+import { useSocket } from '../../context/SocketContext';
 
 const DEFAULT_FILTERS = {
   search:   '',
@@ -14,8 +13,6 @@ const DEFAULT_FILTERS = {
   status:   'all',
   sort:     'newest',
 };
-
-// ─── Sort comparators ─────────────────────────────────────────────────────────
 
 const STATUS_URGENCY = { ending_soon: 0, live: 1, upcoming: 2, sold: 3 };
 
@@ -25,18 +22,16 @@ function applySort(list, sort) {
     case 'ending_soon':
       return arr.sort((a, b) => (STATUS_URGENCY[a.status] ?? 9) - (STATUS_URGENCY[b.status] ?? 9));
     case 'highest_bid':
-      return arr.sort((a, b) => b.currentBid - a.currentBid);
+      return arr.sort((a, b) => (b.currentBid || 0) - (a.currentBid || 0));
     case 'lowest_bid':
-      return arr.sort((a, b) => a.currentBid - b.currentBid);
+      return arr.sort((a, b) => (a.currentBid || 0) - (b.currentBid || 0));
     case 'most_popular':
-      return arr.sort((a, b) => b.bids - a.bids);
+      return arr.sort((a, b) => (b.bidCount || b.bids || 0) - (a.bidCount || a.bids || 0));
     case 'newest':
     default:
-      return arr.sort((a, b) => a.id - b.id);
+      return arr.sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0));
   }
 }
-
-// ─── Summary stats ────────────────────────────────────────────────────────────
 
 function SummaryBar({ total, live, endingSoon }) {
   return (
@@ -59,12 +54,55 @@ function SummaryBar({ total, live, endingSoon }) {
   );
 }
 
-// ─── Auctions page ────────────────────────────────────────────────────────────
-
 function Auctions() {
+  const { socket } = useSocket();
   const [filters, setFilters] = useState(DEFAULT_FILTERS);
+  const [auctions, setAuctions] = useState(AUCTIONS_FALLBACK);
+  const [loading, setLoading] = useState(true);
 
-  // Single updater — keeps change handlers tiny in children
+  const fetchAuctions = async () => {
+    try {
+      const res = await auctionsApi.getAuctions();
+      if (res.auctions && res.auctions.length > 0) {
+        setAuctions(res.auctions);
+      }
+    } catch (err) {
+      console.error('Failed to fetch auctions from server, using fallback', err);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchAuctions();
+  }, []);
+
+  // Listen to socket for new bids in real-time
+  useEffect(() => {
+    if (!socket) return;
+    const handleNewBid = (bidData) => {
+      setAuctions((prev) =>
+        prev.map((auc) => {
+          if (auc._id === bidData.auctionId || auc.id === bidData.auctionId) {
+            return {
+              ...auc,
+              currentBid: bidData.currentBid,
+              bidCount: bidData.bidCount,
+              bids: bidData.bidCount,
+              endsAt: bidData.endsAt,
+            };
+          }
+          return auc;
+        })
+      );
+    };
+
+    socket.on('bid:new', handleNewBid);
+    return () => {
+      socket.off('bid:new', handleNewBid);
+    };
+  }, [socket]);
+
   const handleChange = (key, value) => {
     setFilters((prev) => ({ ...prev, [key]: value }));
   };
@@ -77,56 +115,49 @@ function Auctions() {
     filters.status   !== DEFAULT_FILTERS.status   ||
     filters.sort     !== DEFAULT_FILTERS.sort;
 
-  // Derived filtered + sorted list
   const filtered = useMemo(() => {
-    let list = [...AUCTIONS];
+    let list = [...auctions];
 
-    // Search
     if (filters.search.trim()) {
       const q = filters.search.toLowerCase();
       list = list.filter(
         (a) =>
-          a.title.toLowerCase().includes(q) ||
-          a.seller.toLowerCase().includes(q) ||
-          a.category.toLowerCase().includes(q)
+          (a.title && a.title.toLowerCase().includes(q)) ||
+          (a.seller && (typeof a.seller === 'string' ? a.seller : a.seller.name)?.toLowerCase().includes(q)) ||
+          (a.categoryName || a.category)?.toString().toLowerCase().includes(q)
       );
     }
 
-    // Category
     if (filters.category !== 'All') {
-      list = list.filter((a) => a.category === filters.category);
+      list = list.filter((a) => (a.categoryName || a.category?.name || a.category) === filters.category);
     }
 
-    // Status
     if (filters.status !== 'all') {
       list = list.filter((a) => a.status === filters.status);
     }
 
     return applySort(list, filters.sort);
-  }, [filters]);
+  }, [filters, auctions]);
 
-  // Summary counts (based on full unfiltered list)
-  const liveCount      = AUCTIONS.filter((a) => a.status === 'live').length;
-  const endingSoonCount = AUCTIONS.filter((a) => a.status === 'ending_soon').length;
+  const liveCount      = auctions.filter((a) => a.status === 'live').length;
+  const endingSoonCount = auctions.filter((a) => a.status === 'ending_soon').length;
 
   return (
     <div className="flex flex-col gap-6">
 
-      {/* ── Page header ── */}
       <PageHeader
         title="Auctions"
-        subtitle="Browse and bid on active auctions."
+        subtitle="Browse and bid on active auctions in real-time."
         breadcrumbs={[{ label: 'Home', href: '/' }, { label: 'Auctions' }]}
         actions={
           <SummaryBar
-            total={AUCTIONS.length}
+            total={auctions.length}
             live={liveCount}
             endingSoon={endingSoonCount}
           />
         }
       />
 
-      {/* ── Filter bar ── */}
       <AuctionFilters
         filters={filters}
         onChange={handleChange}
@@ -134,14 +165,13 @@ function Auctions() {
         hasActive={hasActive}
       />
 
-      {/* ── Results header ── */}
       {filtered.length > 0 && (
         <div className="flex items-center justify-between">
           <p className="text-sm text-gray-500">
             Showing{' '}
             <span className="font-semibold text-primary-900">{filtered.length}</span>
             {' '}of{' '}
-            <span className="font-semibold text-primary-900">{AUCTIONS.length}</span>
+            <span className="font-semibold text-primary-900">{auctions.length}</span>
             {' '}auctions
             {hasActive && (
               <button
@@ -154,7 +184,6 @@ function Auctions() {
             )}
           </p>
 
-          {/* Active filter chips */}
           <div className="hidden items-center gap-2 sm:flex">
             {filters.category !== 'All' && (
               <span className="flex items-center gap-1 rounded-full border border-secondary-600/30 bg-secondary-100 px-2.5 py-1 text-xs font-medium text-secondary-600">
@@ -192,13 +221,12 @@ function Auctions() {
         </div>
       )}
 
-      {/* ── Grid or empty state ── */}
       {filtered.length === 0 ? (
         <EmptyState onReset={handleClear} />
       ) : (
         <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
           {filtered.map((auction) => (
-            <AuctionCard key={auction.id} auction={auction} />
+            <AuctionCard key={auction._id || auction.id} auction={auction} />
           ))}
         </div>
       )}

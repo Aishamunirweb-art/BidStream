@@ -17,9 +17,17 @@ async function start() {
   try {
     await connectDB();
 
-    const server = app.listen(port, () => {
+    const server = app.listen(port, '0.0.0.0', () => {
       logger.info(`BidStream API running on port ${port} [${NODE_ENV()}]`);
     });
+
+    // Initialize Socket.io
+    const { initSocket } = require('./src/socket');
+    initSocket(server);
+
+    // Initialize Cron Job
+    const { startAuctionLifecycleCron } = require('./src/services/cron.service');
+    startAuctionLifecycleCron();
 
     // ─── Graceful Shutdown ──────────────────────────────────────────────────
     const shutdown = (signal) => {

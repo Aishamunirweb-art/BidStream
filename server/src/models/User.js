@@ -29,8 +29,44 @@ const userSchema = new mongoose.Schema(
     },
     role: {
       type: String,
-      enum: ['user', 'admin'],
-      default: 'user',
+      enum: ['buyer', 'seller', 'admin'],
+      default: 'buyer',
+    },
+    avatar: {
+      type: String,
+      default: '',
+    },
+    phone: {
+      type: String,
+      default: '',
+    },
+    address: {
+      type: String,
+      default: '',
+    },
+    bio: {
+      type: String,
+      default: '',
+    },
+    businessName: {
+      type: String,
+      default: '',
+    },
+    businessInfo: {
+      type: String,
+      default: '',
+    },
+    isVerified: {
+      type: Boolean,
+      default: false,
+    },
+    status: {
+      type: String,
+      enum: ['active', 'pending', 'suspended'],
+      default: 'active',
+    },
+    lastLoginAt: {
+      type: Date,
     },
     isActive: {
       type: Boolean,
