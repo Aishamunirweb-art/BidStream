@@ -92,7 +92,6 @@ async function decrementCategoryCount(categoryId) {
 
 const SELLER_FIELDS   = 'name username avatar';
 const CATEGORY_FIELDS = 'name slug icon gradient';
-const APPROVAL_FIELDS = 'approvalStatus adminRemark approvedBy approvedAt';
 
 // ─── Service functions ────────────────────────────────────────────────────────
 
@@ -572,7 +571,6 @@ async function startAuction(id, sellerId) {
     const app = require('../app');
     const io  = app.get ? app.get('io') : null;
     if (io) {
-      const { getRoomKey } = require('../socket/auction.socket');
       const room = `auction_${id}`;
       io.to(room).emit('auction_started', { auctionId: String(id), title: auction.title });
       io.emit('auction_went_live',         { auctionId: String(id), title: auction.title });
@@ -714,8 +712,6 @@ async function buyNow(auctionId, buyerId, buyerRole) {
   }
 
   // Mark all existing winning bids as outbid first
-  const previousWinners = await Bid.find({ auction: auctionId, status: 'winning' })
-    .populate('bidder', 'name username');
   await Bid.updateMany({ auction: auctionId, status: 'winning' }, { $set: { status: 'outbid' } });
 
   // Create the winning Buy Now bid

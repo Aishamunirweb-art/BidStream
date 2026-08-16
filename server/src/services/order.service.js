@@ -1,4 +1,4 @@
-'use strict';
+ 'use strict';
 
 const Order   = require('../models/Order');
 const Auction = require('../models/Auction');

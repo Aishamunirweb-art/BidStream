@@ -55,7 +55,6 @@ async function placeBid(bidderId, bidderRole, auctionId, amount) {
 
   // ── Guard 2: auction is accepting bids ───────────────────────────────────
   // Sync computed status first so we react to real time
-  const now = new Date();
   const computedStatus = auction.getComputedStatus();
   if (computedStatus !== auction.status) {
     auction.status = computedStatus;
